@@ -26,9 +26,9 @@
 // ---- 1. your settings ------------------------------------------------------------------------------
 const char* WIFI_SSID     = "Wokwi-GUEST";
 const char* WIFI_PASSWORD = "";
-const char* IOT_HUB_HOST  = "PASTE-YOUR-HUB-NAME.azure-devices.net";  // IoT Hub > Overview > Hostname
+const char* IOT_HUB_HOST  = "s25-iot-hub-2858.azure-devices.net";  // IoT Hub > Overview > Hostname
 const char* DEVICE_ID     = "s25-2026512858";                         // scenario card S25
-const char* DEVICE_KEY    = "PASTE-THE-DEVICE-PRIMARY-KEY";           // IoT Hub > Devices > your device > Primary key
+const char* DEVICE_KEY    = "BMnSgPRUyC5Dq0BZddMlsIQKgxL03+ZfoybkWHUOg+U=";           // IoT Hub > Devices > your device > Primary key        // IoT Hub > Devices > your device > Primary key
 const char* SCENARIO      = "S25";                                    // scenario card S25: field in every message
 const unsigned long SEND_INTERVAL_MS = 20000;                         // scenario card S25: 20 seconds
 
