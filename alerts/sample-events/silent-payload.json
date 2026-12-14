@@ -1,0 +1,10 @@
+{
+  "deviceId": "s25-2026512858",
+  "scenario": "S25",
+  "thresholdMinutes": 5,
+  "minutesSilent": 5.2,
+  "lastReadingAt": "2026-12-12T08:00:00.000Z",
+  "lastReadingKst": "2026-12-12 17:00:00",
+  "lastTemperature": 22,
+  "lastHumidity": 40
+}

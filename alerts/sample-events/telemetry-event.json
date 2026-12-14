@@ -1,0 +1,27 @@
+[{
+  "id": "9af86784-8d40-fe2g-8b2a-bab65e106785",
+  "topic": "/SUBSCRIPTIONS/xxx/RESOURCEGROUPS/your-rg/PROVIDERS/MICROSOFT.DEVICES/IOTHUBS/your-hub",
+  "subject": "devices/s25-2026512858",
+  "eventType": "Microsoft.Devices.DeviceTelemetry",
+  "eventTime": "2026-12-12T08:00:00.000Z",
+  "data": {
+    "body": {
+      "deviceId": "s25-2026512858",
+      "scenario": "S25",
+      "temperature": 25.5,
+      "humidity": 45.0,
+      "msgCount": 42,
+      "timestamp": 1794200000
+    },
+    "properties": {},
+    "systemProperties": {
+      "iothub-content-type": "application/json",
+      "iothub-content-encoding": "utf-8",
+      "iothub-connection-device-id": "s25-2026512858",
+      "iothub-enqueuedtime": "2026-12-12T08:00:00.000Z",
+      "iothub-message-source": "Telemetry"
+    }
+  },
+  "dataVersion": "",
+  "metadataVersion": "1"
+}]

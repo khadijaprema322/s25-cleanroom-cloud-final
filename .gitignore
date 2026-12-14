@@ -1,0 +1,23 @@
+# ---- SECRETS and local configuration: NEVER commit (each exposed secret costs 5 points) ----
+dashboard/config.js
+infra/env.sh
+functions/local.settings.json
+*.license
+*.license.txt
+minio.license*
+.env
+.env.*
+*.pem
+*.key
+*.pfx
+
+# ---- build / tools ----
+node_modules/
+*.zip
+npm-debug.log*
+
+# ---- editor / OS ----
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S25 Cleanroom Live Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.7/signalr.min.js"></script>
+<!-- config.js holds your Function App URL and key. It is NOT in Git (see .gitignore). Copy config.sample.js to config.js. -->
+<script src="config.js"></script>
+<style>
+  :root {
+    --ink: #1f2933; --muted: #5f6b7a; --line: #dfe3e8; --bg: #f5f6f8; --card: #ffffff;
+    --low: #1565c0; --low-bg: #e3f0fc;
+    --in: #1b5e20;  --in-bg: #e4f4e5;
+    --out: #b71c1c; --out-bg: #fde8e8;
+  }
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, "Segoe UI", Arial, sans-serif; margin: 0; padding: 24px; background: var(--bg); color: var(--ink); }
+  header { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+  h1 { font-size: 22px; margin: 0; }
+  .sub { color: var(--muted); font-size: 13px; }
+  #status { font-weight: 600; padding: 2px 10px; border-radius: 999px; background: #eceff3; }
+  #status.live { background: var(--in-bg); color: var(--in); }
+  #status.bad  { background: var(--out-bg); color: var(--out); }
+  .grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); margin-bottom: 12px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+  .label { color: var(--muted); font-size: 13px; }
+  .value { font-size: 34px; font-weight: 700; line-height: 1.2; }
+  .unit { font-size: 16px; font-weight: 500; color: var(--muted); }
+  .badge { display: inline-block; margin-top: 4px; padding: 2px 10px; border-radius: 999px; font-size: 13px; font-weight: 700; background: #eceff3; }
+  .s-low  { background: var(--low-bg); color: var(--low); }
+  .s-in   { background: var(--in-bg);  color: var(--in); }
+  .s-out  { background: var(--out-bg); color: var(--out); }
+  .counter { border-left: 6px solid var(--line); }
+  .counter.s-low { border-left-color: var(--low); background: var(--card); }
+  .counter.s-in  { border-left-color: var(--in);  background: var(--card); }
+  .counter.s-out { border-left-color: var(--out); background: var(--card); }
+  .counter .value { font-variant-numeric: tabular-nums; }
+  h2 { font-size: 15px; margin: 18px 0 8px; }
+  .note { color: var(--muted); font-size: 12px; margin: 4px 0 0; }
+  .stat-line { display: flex; flex-wrap: wrap; gap: 6px 24px; font-size: 14px; }
+  .stat-line b { font-variant-numeric: tabular-nums; }
+  table { border-collapse: collapse; width: 100%; background: var(--card); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  th, td { padding: 7px 10px; text-align: left; border-bottom: 1px solid var(--line); font-size: 14px; font-variant-numeric: tabular-nums; }
+  th { background: #eef1f5; color: var(--muted); font-weight: 600; }
+  tr.new td { background: #fff7d6; }
+  td.st { font-weight: 700; }
+  td.st.s-low { color: var(--low); background: transparent; }
+  td.st.s-in  { color: var(--in);  background: transparent; }
+  td.st.s-out { color: var(--out); background: transparent; }
+  tr.new td.st { background: #fff7d6; }
+  #fatal { display: none; background: var(--out-bg); color: var(--out); border: 1px solid var(--out); border-radius: 8px; padding: 12px 16px; margin-bottom: 16px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>S25 Semiconductor Cleanroom &ndash; Live Dashboard</h1>
+    <div class="sub">Device <b>s25-2026512858</b> &middot; one reading every 20 s &middot; spec: dew point 7 to &lt; 12 &deg;C</div>
+  </div>
+  <div>Status: <span id="status">connecting&hellip;</span></div>
+</header>
+
+<div id="fatal"></div>
+
+<div class="grid">
+  <div class="card"><div class="label">Temperature</div><div class="value"><span id="temp">&ndash;</span> <span class="unit">&deg;C</span></div></div>
+  <div class="card"><div class="label">Humidity</div><div class="value"><span id="hum">&ndash;</span> <span class="unit">%</span></div></div>
+  <div class="card"><div class="label">Dew point</div><div class="value"><span id="dew">&ndash;</span> <span class="unit">&deg;C</span></div><span id="badge" class="badge">no reading yet</span></div>
+</div>
+
+<h2>Readings per status since this page was opened <span class="sub" id="openedAt"></span></h2>
+<div class="grid" id="counters">
+  <div class="card counter s-low"><div class="label">LOW (dew point below 7)</div><div class="value" id="cnt-LOW">0</div></div>
+  <div class="card counter s-in"><div class="label">IN SPEC (7 up to 12)</div><div class="value" id="cnt-IN-SPEC">0</div></div>
+  <div class="card counter s-out"><div class="label">OUT OF SPEC (12 or higher)</div><div class="value" id="cnt-OUT-OF-SPEC">0</div></div>
+</div>
+<p class="note">Counted: live readings that arrive over SignalR after the page was opened. The 20 history rows loaded at start-up are not counted.</p>
+
+<h2>Last 24 hours <span class="sub">(extension: GET /api/stats, refreshed every 60 s)</span></h2>
+<div class="card"><div class="stat-line" id="stats">loading&hellip;</div></div>
+
+<h2>Latest readings</h2>
+<table>
+  <thead><tr><th>Time</th><th>Device</th><th>Temp (&deg;C)</th><th>Humidity (%)</th><th>Dew point (&deg;C)</th><th>Status</th></tr></thead>
+  <tbody id="rows"></tbody>
+</table>
+
+<script>
+  "use strict";
+
+  const CFG = window.SENSECLOUD_CONFIG;
+  const MAX_ROWS = 20;
+  const STATUS_CLASS = { "LOW": "s-low", "IN SPEC": "s-in", "OUT OF SPEC": "s-out" };
+  const counts = { "LOW": 0, "IN SPEC": 0, "OUT OF SPEC": 0 };
+
+  const $ = (id) => document.getElementById(id);
+
+  function setStatus(text, kind) {
+    const el = $("status");
+    el.textContent = text;
+    el.className = kind || "";
+  }
+
+  function fatal(message) {
+    const el = $("fatal");
+    el.textContent = message;
+    el.style.display = "block";
+    setStatus("not configured", "bad");
+  }
+
+  const configOk = !!(CFG && CFG.FUNCTION_APP_URL && CFG.API_KEY &&
+                      !/YOUR-APP|PASTE/.test(CFG.FUNCTION_APP_URL + CFG.API_KEY));
+  if (!configOk) {
+    fatal("config.js is missing or still has the placeholder values. Copy config.sample.js to config.js and fill in your Function App URL and key.");
+  }
+
+  function apiUrl(path) {
+    return CFG.FUNCTION_APP_URL + "/api/" + path + "?code=" + encodeURIComponent(CFG.API_KEY);
+  }
+
+  function fmt(n, digits) {
+    return (typeof n === "number" && isFinite(n)) ? n.toFixed(digits) : "–";
+  }
+
+  // ---- cards, badge and table ----------------------------------------------------------------
+  function showLatest(r) {
+    $("temp").textContent = fmt(r.temperature, 1);
+    $("hum").textContent = fmt(r.humidity, 1);
+    $("dew").textContent = fmt(r.dewPoint, 2);
+    const badge = $("badge");
+    badge.textContent = r.status || "?";
+    badge.className = "badge " + (STATUS_CLASS[r.status] || "");
+  }
+
+  function addRow(r, isNew) {
+    const tr = document.createElement("tr");
+    if (isNew) tr.className = "new";
+    const cells = [
+      new Date(r.receivedAt).toLocaleTimeString(),
+      r.deviceId,
+      fmt(r.temperature, 1),
+      fmt(r.humidity, 1),
+      fmt(r.dewPoint, 2),
+      r.status || "?"
+    ];
+    cells.forEach((text, i) => {
+      const td = document.createElement("td");
+      td.textContent = text;                       // textContent, not innerHTML: data can never inject HTML
+      if (i === 5) td.className = "st " + (STATUS_CLASS[r.status] || "");
+      tr.appendChild(td);
+    });
+    const tbody = $("rows");
+    tbody.prepend(tr);
+    while (tbody.rows.length > MAX_ROWS) tbody.deleteRow(-1);
+    showLatest(r);
+  }
+
+  // ---- the S25 widget: one counter per status, live readings only ----------------------------
+  function countStatus(status) {
+    if (!Object.prototype.hasOwnProperty.call(counts, status)) return;
+    counts[status] += 1;
+    $("cnt-" + status.replace(/ /g, "-")).textContent = String(counts[status]);
+  }
+
+  // ---- 1. history, loaded once (NOT counted) -------------------------------------------------
+  async function loadHistory() {
+    const res = await fetch(apiUrl("readings"));
+    if (!res.ok) throw new Error("readings: HTTP " + res.status);
+    const data = await res.json();
+    data.readings.slice().reverse().forEach((r) => addRow(r, false));   // API is newest first, table prepends
+  }
+
+  // ---- extension: 24 h statistics ------------------------------------------------------------
+  async function loadStats() {
+    try {
+      const res = await fetch(apiUrl("stats"));
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const s = await res.json();
+      if (!s.total) { $("stats").textContent = "No readings in the last 24 hours."; return; }
+      $("stats").textContent = "";
+      const parts = [
+        ["Readings", s.total],
+        ["IN SPEC", s.inSpecPercent + " %"],
+        ["LOW", s.byStatus["LOW"]],
+        ["OUT OF SPEC", s.byStatus["OUT OF SPEC"]],
+        ["Temperature min / avg / max", s.temperature.min + " / " + s.temperature.avg + " / " + s.temperature.max + " °C"],
+        ["Humidity min / avg / max", s.humidity.min + " / " + s.humidity.avg + " / " + s.humidity.max + " %"],
+        ["Dew point min / avg / max", s.dewPoint.min + " / " + s.dewPoint.avg + " / " + s.dewPoint.max + " °C"]
+      ];
+      parts.forEach(([k, v]) => {
+        const span = document.createElement("span");
+        span.append(k + ": ");
+        const b = document.createElement("b");
+        b.textContent = String(v);
+        span.append(b);
+        $("stats").append(span);
+      });
+    } catch (err) {
+      $("stats").textContent = "Statistics not available (" + err.message + "). The live view is not affected.";
+    }
+  }
+
+  // ---- 2. live readings over SignalR (no polling) --------------------------------------------
+  function connect() {
+    const connection = new signalR.HubConnectionBuilder()
+      .withUrl(CFG.FUNCTION_APP_URL + "/api", { withCredentials: false })   // the client calls /api/negotiate itself
+      .withAutomaticReconnect()
+      .configureLogging(signalR.LogLevel.Information)
+      .build();
+
+    connection.on("newReading", (r) => {
+      addRow(r, true);
+      countStatus(r.status);
+    });
+    connection.onreconnecting(() => setStatus("reconnecting…", ""));
+    connection.onreconnected(() => setStatus("live", "live"));
+    connection.onclose(() => setStatus("disconnected", "bad"));
+
+    return connection.start().then(() => setStatus("live", "live"));
+  }
+
+  async function startUp() {
+    $("openedAt").textContent = "(opened " + new Date().toLocaleTimeString() + ")";
+    try {
+      await loadHistory();
+    } catch (err) {
+      console.error(err);
+      setStatus("history failed: " + err.message, "bad");     // keep going: live data may still work
+    }
+    loadStats();
+    setInterval(loadStats, 60000);
+    try {
+      await connect();
+    } catch (err) {
+      console.error(err);
+      setStatus("error, see console", "bad");
+    }
+  }
+
+  if (configOk) startUp();
+</script>
+</body>
+</html>

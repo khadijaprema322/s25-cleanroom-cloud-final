@@ -1,0 +1,14 @@
+{
+  "name": "s25-cleanroom-dashboard",
+  "version": "1.0.0",
+  "description": "S25 Semiconductor Cleanroom live dashboard (browser page + Electron desktop window)",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "license": "UNLICENSED",
+  "private": true,
+  "devDependencies": {
+    "electron": "^45.0.0"
+  }
+}

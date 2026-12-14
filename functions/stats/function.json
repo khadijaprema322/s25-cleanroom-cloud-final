@@ -1,0 +1,26 @@
+{
+  "bindings": [
+    {
+      "type": "httpTrigger",
+      "direction": "in",
+      "name": "req",
+      "authLevel": "function",
+      "methods": ["get"],
+      "route": "stats"
+    },
+    {
+      "type": "http",
+      "direction": "out",
+      "name": "res"
+    },
+    {
+      "type": "cosmosDB",
+      "direction": "in",
+      "name": "groups",
+      "databaseName": "iotdb",
+      "containerName": "telemetry",
+      "connection": "CosmosDbConnection",
+      "sqlQuery": "SELECT c.status, COUNT(1) AS readings, AVG(c.temperature) AS avgTemperature, MIN(c.temperature) AS minTemperature, MAX(c.temperature) AS maxTemperature, AVG(c.humidity) AS avgHumidity, MIN(c.humidity) AS minHumidity, MAX(c.humidity) AS maxHumidity, AVG(c.dewPoint) AS avgDewPoint, MIN(c.dewPoint) AS minDewPoint, MAX(c.dewPoint) AS maxDewPoint FROM c WHERE c.deviceId = 's25-2026512858' AND c._ts >= GetCurrentTimestamp() / 1000 - 86400 GROUP BY c.status"
+    }
+  ]
+}

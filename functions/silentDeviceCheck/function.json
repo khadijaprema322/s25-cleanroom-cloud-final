@@ -1,0 +1,19 @@
+{
+  "bindings": [
+    {
+      "type": "timerTrigger",
+      "direction": "in",
+      "name": "timer",
+      "schedule": "0 */1 * * * *"
+    },
+    {
+      "type": "cosmosDB",
+      "direction": "in",
+      "name": "latest",
+      "databaseName": "iotdb",
+      "containerName": "telemetry",
+      "connection": "CosmosDbConnection",
+      "sqlQuery": "SELECT TOP 1 c.id, c.deviceId, c.temperature, c.humidity, c.dewPoint, c.status, c.receivedAt, c._ts FROM c WHERE c.deviceId = 's25-2026512858' ORDER BY c._ts DESC"
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "IsEncrypted": false,
+  "Values": {
+    "AzureWebJobsStorage": "UseDevelopmentStorage=true",
+    "FUNCTIONS_WORKER_RUNTIME": "node",
+    "IoTHubConnection": "<Event Hub-compatible endpoint from IoT Hub > Built-in endpoints>",
+    "IoTHubEventHubName": "<Event Hub-compatible name, starts with iothub-ehub->",
+    "CosmosDbConnection": "<Cosmos DB primary connection string>",
+    "AzureSignalRConnectionString": "<SignalR access-key connection string>",
+    "SilentAlertUrl": "<callback URL of the s25-silent-alert Logic App>",
+    "SILENT_AFTER_SECONDS": "300"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "_comment": "Documentation of the Event Grid subscription that infra/04-event-grid-alert.sh creates. Range endpoints are inclusive, so 20.0 and 24.0 are 'in range' (no email); 19.9 and 24.1 are outside (email).",
+  "name": "s25-out-of-range",
+  "source": "IoT Hub system topic (default name: iothub-events)",
+  "filter": {
+    "includedEventTypes": ["Microsoft.Devices.DeviceTelemetry"],
+    "advancedFilters": [
+      {
+        "operatorType": "NumberNotInRange",
+        "key": "data.body.temperature",
+        "values": [[20, 24]]
+      }
+    ]
+  },
+  "destination": "Logic App HTTP trigger (web hook)"
+}

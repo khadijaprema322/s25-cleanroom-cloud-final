@@ -1,0 +1,26 @@
+{
+  "bindings": [
+    {
+      "type": "httpTrigger",
+      "direction": "in",
+      "name": "req",
+      "authLevel": "function",
+      "methods": ["get"],
+      "route": "readings"
+    },
+    {
+      "type": "http",
+      "direction": "out",
+      "name": "res"
+    },
+    {
+      "type": "cosmosDB",
+      "direction": "in",
+      "name": "readings",
+      "databaseName": "iotdb",
+      "containerName": "telemetry",
+      "connection": "CosmosDbConnection",
+      "sqlQuery": "SELECT TOP 20 c.deviceId, c.scenario, c.temperature, c.humidity, c.dewPoint, c.status, c.receivedAt FROM c WHERE c.deviceId = 's25-2026512858' ORDER BY c._ts DESC"
+    }
+  ]
+}
