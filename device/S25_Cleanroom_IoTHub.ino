@@ -17,7 +17,7 @@
 #include <WiFi.h>
 #include <WiFiClientSecure.h>
 #include <PubSubClient.h>
-#include <DHT.h>
+#include "DHTesp.h"            // library "DHT sensor library for ESPx" (reliable timing on ESP32)
 #include <time.h>
 #include "mbedtls/md.h"
 #include "mbedtls/base64.h"
@@ -33,7 +33,6 @@ const char* SCENARIO      = "S25";                                    // scenari
 const unsigned long SEND_INTERVAL_MS = 20000;                         // scenario card S25: 20 seconds
 
 const int DHT_PIN = 4;          // must match the pin of the DHT22 SDA wire in YOUR Wokwi circuit
-#define DHT_TYPE DHT22
 
 // Set to 1 only if the TLS handshake fails (state = -2) and you need to get on; it skips certificate checking.
 #define ALLOW_INSECURE_TLS 0
@@ -41,7 +40,7 @@ const int DHT_PIN = 4;          // must match the pin of the DHT22 SDA wire in Y
 
 WiFiClientSecure tlsClient;
 PubSubClient mqtt(tlsClient);
-DHT dht(DHT_PIN, DHT_TYPE);
+DHTesp dht;
 
 unsigned long lastSend = 0;
 bool firstSend = true;
@@ -123,8 +122,14 @@ bool connectMqtt() {
 }
 
 void sendReading() {
-  float t = dht.readTemperature();
-  float h = dht.readHumidity();
+  // The DHT22 can miss a read while WiFi/TLS is busy: try up to 5 times, 2.5 s apart (sensor minimum is 2 s).
+  float t = NAN, h = NAN;
+  for (int attempt = 0; attempt < 5 && (isnan(t) || isnan(h)); attempt++) {
+    if (attempt > 0) { delay(2500); mqtt.loop(); }
+    TempAndHumidity th = dht.getTempAndHumidity();
+    t = th.temperature;
+    h = th.humidity;
+  }
   if (isnan(t) || isnan(h)) {
     Serial.println("[ERROR] DHT22 read failed, nothing sent");
     return;
@@ -146,7 +151,7 @@ void sendReading() {
 
 void setup() {
   Serial.begin(115200);
-  dht.begin();
+  dht.setup(DHT_PIN, DHTesp::DHT22);
   connectWifi();
   syncClock();
 #if ALLOW_INSECURE_TLS
