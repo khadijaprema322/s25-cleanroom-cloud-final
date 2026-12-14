@@ -58,7 +58,7 @@ once for the final demo: both would fill the same Cosmos DB container (only the 
 A complete, working sketch that already contains all four points. Use it if you start a new Wokwi project.
 
 1. Put `S25_Cleanroom_IoTHub.ino` (rename it to `sketch.ino` in Wokwi) and `root_ca.h` in the project.
-2. Add the libraries listed in `libraries.txt` (`PubSubClient`, `DHT sensor library`) in Wokwi's library manager.
+2. Add the libraries listed in `libraries.txt` (`PubSubClient`, `DHT sensor library for ESPx`; the sketch uses `DHTesp`, which reads the DHT22 reliably on the ESP32-S3 in Wokwi) in Wokwi's library manager.
 3. Fill in `IOT_HUB_HOST` (IoT Hub > Overview > Hostname, ends with `.azure-devices.net`) and `DEVICE_KEY`.
 4. `DHT_PIN` (4) must be the pin your DHT22 data wire uses in your circuit. The circuit file (`diagram.json`) is not part
    of this repository on purpose: reuse the circuit from your IoT Hub lab.
